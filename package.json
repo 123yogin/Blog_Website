@@ -1,0 +1,15 @@
+{
+  "name": "blog-website",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Full-stack blog — React + Vite frontend, Express + TypeScript API, PostgreSQL. Built to run on Floci (local AWS) and stay AWS-portable.",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "db:schema": "node scripts/apply-schema.mjs",
+    "api:dev": "npm run dev -w @blog/api",
+    "web:dev": "npm run dev -w @blog/web"
+  },
+  "engines": { "node": ">=20" }
+}
