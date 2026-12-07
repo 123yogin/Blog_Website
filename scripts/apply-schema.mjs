@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import pg from "pg";
 import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const sql = readFileSync(join(here, "..", "db", "schema.sql"), "utf8");
@@ -12,7 +13,7 @@ const client = new pg.Client(
   process.env.DATABASE_URL
     ? { connectionString: process.env.DATABASE_URL }
     : { host: process.env.PGHOST || "localhost", port: Number(process.env.PGPORT || 5432),
-        user: process.env.PGUSER || "blog", password: process.env.PGPASSWORD || "blog", database: process.env.PGDATABASE || "blog" },
+        user: process.env.PGUSER || "blog", password: process.env.PGPASSWORD, database: process.env.PGDATABASE || "blog" },
 );
 await client.connect();
 await client.query(sql);
@@ -20,7 +21,9 @@ console.log("✓ schema applied");
 
 // seed a demo author
 const email = "demo@blog.local";
-const hash = await bcrypt.hash("demo1234", 10);
+// demo author password: DEMO_AUTHOR_PASSWORD, or a random one printed below (never a fixed one in code)
+const demoPassword = process.env.DEMO_AUTHOR_PASSWORD || randomBytes(9).toString("base64url");
+const hash = await bcrypt.hash(demoPassword, 10);
 const a = await client.query(
   `INSERT INTO authors (email, password_hash, name) VALUES ($1,$2,'Yogin Parmar')
    ON CONFLICT (email) DO UPDATE SET name=EXCLUDED.name RETURNING id`,
@@ -52,7 +55,7 @@ if (rows[0].n === 0) {
       [authorId, p.title, slug, p.excerpt, p.content, p.tags],
     );
   }
-  console.log("✓ seeded demo author (demo@blog.local / demo1234) + 2 posts");
+  console.log(`✓ seeded demo author (demo@blog.local / ${demoPassword}) + 2 posts`);
 } else {
   console.log("• posts already present, skipping seed");
 }

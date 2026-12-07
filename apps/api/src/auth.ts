@@ -1,7 +1,14 @@
 import jwt from "jsonwebtoken";
+import { randomBytes } from "node:crypto";
 import type { Request, Response, NextFunction } from "express";
 
-const SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
+// JWT_SECRET must be set in production. In local dev a random one is made per start
+// (you just log in again after a restart), so no fixed secret lives in the code.
+const SECRET =
+  process.env.JWT_SECRET ||
+  (process.env.NODE_ENV === "production"
+    ? (() => { throw new Error("JWT_SECRET is required in production"); })()
+    : randomBytes(32).toString("hex"));
 
 export function signToken(payload: { id: string; email: string; name: string }): string {
   return jwt.sign(payload, SECRET, { expiresIn: "7d" });
